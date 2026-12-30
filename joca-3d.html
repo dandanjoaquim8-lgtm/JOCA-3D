@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Joca 3D</title>
+  <script type="text/javascript" src="https://me.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=lcUGEueoAEqqS3nI2mgPMsc9-6YpNkhT3CXyZO3upj2GIbORBlQ-fjKF8YtrMj83GVSFEf1AS78WdW6ypA51r8snpW-qbsJltj5KOQrBD9G42shsOCmDOtpvy5vZYoN5GwXBHwW1AYM8C53r7mFgvW7bRYhC_RdT6H71OyW9pFJgXuP1BMfE0w93aUzMPCuoCY3rbnjW9LzH8BByveEIWY_Gcrs3KAnUGJIRftYOjTZ_x2IY50K7gGJuK5xWZat96DDp4AYtEea9b8Ld7LoJ62wq8NO1eAnavFMM5c1bfL3PGCK32mwqOPHoKSE-Jdf5" charset="UTF-8"></script><script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js"></script>
+  <style>
+    :root {
+      --bg: #070b12;
+      --card: rgba(13, 20, 33, 0.86);
+      --border: rgba(255, 255, 255, 0.12);
+      --text: #eef4ff;
+      --muted: #9fb0c9;
+      --blue: #1982ff;
+      --green: #16c784;
+      --orange: #ff7a1a;
+      --danger: #ff4d5e;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    .smoke-bg {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      overflow: hidden;
+      background: #060911;
+      filter: blur(58px) saturate(135%);
+    }
+    .smoke-blob {
+      position: absolute;
+      width: 58vmax;
+      height: 58vmax;
+      border-radius: 45%;
+      opacity: 0.34;
+      animation: drift 18s infinite alternate ease-in-out;
+    }
+    .smoke-blue { background: radial-gradient(circle, #0d6efd, transparent 68%); top: -18%; left: -12%; }
+    .smoke-green { background: radial-gradient(circle, #0fb872, transparent 68%); bottom: -22%; right: -10%; animation-duration: 22s; }
+    .smoke-orange { background: radial-gradient(circle, #ff6a00, transparent 68%); top: 28%; left: 32%; opacity: 0.24; animation-duration: 26s; }
+    @keyframes drift {
+      0% { transform: translate(0, 0) scale(1) rotate(0deg); }
+      50% { transform: translate(6vw, -5vh) scale(1.12) rotate(22deg); }
+      100% { transform: translate(-5vw, 7vh) scale(0.95) rotate(-18deg); }
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(14px);
+      background: rgba(7, 11, 18, 0.72);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand img {
+      width: 44px; height: 44px; object-fit: cover; border-radius: 10px;
+      border: 1px solid var(--border); display: none;
+    }
+    .brand-title {
+      font-size: 1.55rem;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+      background: linear-gradient(110deg, #cfd6df 0%, #ff7a1a 35%, #1982ff 68%, #16c784 100%);
+      background-size: 220% 220%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: textSmoke 8s ease infinite alternate;
+    }
+    @keyframes textSmoke {
+      0% { background-position: 0% 50%; }
+      100% { background-position: 100% 50%; }
+    }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    button, .btn {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.06);
+      color: var(--text);
+      padding: 9px 14px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.92rem;
+    }
+    button:hover:not(:disabled) { border-color: rgba(255,255,255,0.32); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: linear-gradient(135deg, var(--blue), var(--green)); border: none; color: #051018; }
+    .btn-orange { background: linear-gradient(135deg, var(--orange), #ffb020); border: none; color: #140a02; }
+    .btn-danger { background: rgba(255, 77, 94, 0.16); border-color: rgba(255, 77, 94, 0.45); color: #ff9aa4; }
+
+    main { max-width: 1160px; margin: 24px auto; padding: 0 18px 80px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .card img { width: 100%; height: 175px; object-fit: cover; border-radius: 12px; background: #0e1624; }
+    .muted { color: var(--muted); font-size: 0.9rem; }
+    .price { font-size: 1.15rem; font-weight: 800; color: var(--green); }
+    .badge-paused {
+      display: inline-block; padding: 3px 8px; border-radius: 999px;
+      font-size: 0.78rem; font-weight: 700; background: rgba(255,77,94,0.2); color: #ff9aa4;
+    }
+    .colors { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .color-dot {
+      width: 28px; height: 28px; border-radius: 50%;
+      border: 2px solid rgba(255,255,255,0.35);
+      position: relative;
+    }
+    .color-dot.selected { outline: 3px solid #fff; outline-offset: 2px; }
+    .color-dot.soldout { opacity: 0.35; cursor: not-allowed; }
+    .color-dot.soldout::after {
+      content: "×"; position: absolute; inset: 0; display: grid; place-items: center;
+      color: #fff; font-weight: 900; background: rgba(0,0,0,0.55); border-radius: 50%;
+    }
+
+    .panel {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 18px; padding: 20px; margin-top: 18px;
+    }
+    .row { display: flex; flex-wrap: wrap; gap: 12px; }
+    .col { flex: 1 1 240px; }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 5px; }
+    input, textarea, select {
+      width: 100%; padding: 10px 12px; border-radius: 10px;
+      border: 1px solid var(--border); background: rgba(5, 9, 16, 0.78); color: var(--text);
+    }
+    .hidden { display: none !important; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .tab.active { background: var(--blue); border-color: var(--blue); color: #fff; }
+    .order-item { border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 10px; background: rgba(255,255,255,0.02); }
+    .qr-box { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; margin-top: 12px; }
+  </style>
+</head>
+<body>
+  <div class="smoke-bg">
+    <div class="smoke-blob smoke-blue"></div>
+    <div class="smoke-blob smoke-green"></div>
+    <div class="smoke-blob smoke-orange"></div>
+  </div>
+
+  <header>
+    <div class="brand">
+      <img id="logoImg" alt="Logo Joca 3D" />
+      <div class="brand-title">Joca 3D</div>
+    </div>
+    <div class="actions">
+      <button id="btnCatalog" onclick="showSection('catalog')">Catálogo</button>
+      <button id="btnCart" onclick="showSection('cart')">Carrinho (<span id="cartCount">0</span>)</button>
+      <button id="btnOwner" class="hidden btn-orange" onclick="showSection('owner')">Área do Dono</button>
+      <button id="btnLogin" class="btn-primary" onclick="loginGoogle()">Entrar com Google</button>
+      <button id="btnLogout" class="hidden" onclick="logoutGoogle()">Sair</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="sec-catalog">
+      <h2>Catálogo</h2>
+      <div id="catalogGrid" class="grid"></div>
+    </section>
+
+    <section id="sec-customize" class="panel hidden">
+      <h2 id="custTitle">Personalizar</h2>
+      <div id="step1">
+        <label>Nome para gravar no chaveiro (máx. <span id="maxCharsLabel">12</span> caracteres)</label>
+        <input id="custName" type="text" placeholder="Ex.: Ana" />
+        <div style="margin-top:12px;"><button class="btn-primary" onclick="goStep(2)">Continuar</button></div>
+      </div>
+      <div id="step2" class="hidden">
+        <label>Escolha a cor do produto</label>
+        <div id="custProductColors" class="colors"></div>
+        <div style="margin-top:12px; display:flex; gap:8px;">
+          <button onclick="goStep(1)">Voltar</button>
+          <button class="btn-primary" onclick="goStep(3)">Continuar</button>
+        </div>
+      </div>
+      <div id="step3" class="hidden">
+        <label>Escolha o pingente</label>
+        <div id="custCharmsGrid" class="grid"></div>
+        <div style="margin-top:12px; display:flex; gap:8px;">
+          <button onclick="goStep(2)">Voltar</button>
+          <button class="btn-primary" onclick="goStep(4)">Continuar</button>
+        </div>
+      </div>
+      <div id="step4" class="hidden">
+        <label>Escolha a cor do pingente</label>
+        <div id="custCharmColors" class="colors"></div>
+        <div style="margin-top:12px;">
+          <label>Unidades</label>
+          <input id="custQty" type="number" min="1" value="1" style="max-width:120px;" />
+        </div>
+        <div style="margin-top:14px; display:flex; flex-wrap:wrap; gap:8px;">
+          <button onclick="addCustomizedToCart(false)">Adicionar e continuar comprando</button>
+          <button class="btn-primary" onclick="addCustomizedToCart(true)">Finalizar compra</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="sec-cart" class="panel hidden">
+      <h2>Carrinho e Finalização</h2>
+      <div id="cartItems"></div>
+      <hr style="border-color:var(--border); margin:16px 0;" />
+
+      <div class="row">
+        <div class="col">
+          <label>Nome completo (ou nome e sobrenome)</label>
+          <input id="buyerName" type="text" required />
+        </div>
+        <div class="col">
+          <label>CEP (Salvador - BA)</label>
+          <input id="buyerCep" type="text" placeholder="40000-000" oninput="validateCheckout()" />
+          <div id="cepFeedback" class="muted" style="margin-top:4px;"></div>
+        </div>
+      </div>
+      <div style="margin-top:12px;">
+        <label>Endereço completo (rua, número, bairro, referência)</label>
+        <input id="buyerAddress" type="text" />
+      </div>
+
+      <div class="panel" style="margin-top:16px;">
+        <div>Produtos + pingentes: <strong id="sumItems">R$ 0,00</strong></div>
+        <div>Frete: <strong id="sumShipping">R$ 0,00</strong></div>
+        <div style="font-size:1.2rem; margin-top:4px;">Total: <strong id="sumTotal" style="color:var(--green);">R$ 0,00</strong></div>
+
+        <div class="qr-box">
+          <canvas id="pixCanvas"></canvas>
+          <div class="col">
+            <label>Pix Copia e Cola</label>
+            <input id="pixCopyPaste" type="text" readonly />
+          </div>
+        </div>
+
+        <div style="margin-top:14px;">
+          <label>Comprovante do Pix (obrigatório para enviar pedido)</label>
+          <input id="receiptFile" type="file" accept="image/*,.pdf" onchange="handleReceipt(event)" />
+          <div id="receiptStatus" class="muted" style="margin-top:6px;"></div>
+        </div>
+
+        <div style="margin-top:14px; display:flex; flex-wrap:wrap; gap:10px;">
+          <button id="btnSubmitOrder" class="btn-primary" disabled onclick="submitOrder()">Enviar pedido com comprovante</button>
+          <button class="btn-orange" onclick="openWhatsAppCheckout()">Finalizar compra pelo WhatsApp</button>
+          <button onclick="openWhatsAppChat()">Conversar no WhatsApp</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="sec-owner" class="panel hidden">
+      <h2>Área do Dono — Joca 3D</h2>
+      <div class="tabs">
+        <button class="tab active" onclick="switchOwnerTab('orders', this)">Pedidos recebidos</button>
+        <button class="tab" onclick="switchOwnerTab('products', this)">Produtos</button>
+        <button class="tab" onclick="switchOwnerTab('charms', this)">Pingentes</button>
+        <button class="tab" onclick="switchOwnerTab('settings', this)">Configurações</button>
+      </div>
+
+      <div id="owner-orders"></div>
+
+      <div id="owner-products" class="hidden">
+        <h3>Adicionar / Editar Produto</h3>
+        <div class="row">
+          <div class="col"><label>Nome</label><input id="prodName" /></div>
+          <div class="col"><label>Valor (R$)</label><input id="prodPrice" type="number" step="0.01" /></div>
+          <div class="col"><label>URL da foto</label><input id="prodPhoto" placeholder="https://..." /></div>
+        </div>
+        <div style="margin-top:10px;"><label>Descrição (opcional)</label><input id="prodDesc" /></div>
+        <div class="row" style="margin-top:10px; align-items:flex-end;">
+          <div class="col"><label>Nome da cor</label><input id="prodColorName" placeholder="Ex.: Verde Limão" /></div>
+          <div class="col"><label>Tonalidade</label><input id="prodColorHex" type="color" value="#16c784" /></div>
+          <div><button onclick="addColorDraft('prod')">Adicionar cor</button></div>
+        </div>
+        <div id="prodColorDrafts" class="colors" style="margin-top:10px;"></div>
+        <div style="margin-top:12px;"><button class="btn-primary" onclick="saveProduct()">Salvar produto no Firebase</button></div>
+        <div id="ownerProductsList" style="margin-top:18px;"></div>
+      </div>
+
+      <div id="owner-charms" class="hidden">
+        <h3>Adicionar Pingente</h3>
+        <div class="row">
+          <div class="col"><label>Nome</label><input id="charmName" /></div>
+          <div class="col"><label>Valor (R$)</label><input id="charmPrice" type="number" step="0.01" /></div>
+          <div class="col"><label>URL da foto</label><input id="charmPhoto" placeholder="https://..." /></div>
+        </div>
+        <div style="margin-top:10px;"><label>Descrição (opcional)</label><input id="charmDesc" /></div>
+        <div class="row" style="margin-top:10px; align-items:flex-end;">
+          <div class="col"><label>Nome da cor</label><input id="charmColorName" placeholder="Ex.: Laranja" /></div>
+          <div class="col"><label>Tonalidade</label><input id="charmColorHex" type="color" value="#ff7a1a" /></div>
+          <div><button onclick="addColorDraft('charm')">Adicionar cor</button></div>
+        </div>
+        <div id="charmColorDrafts" class="colors" style="margin-top:10px;"></div>
+        <div style="margin-top:12px;"><button class="btn-primary" onclick="saveCharm()">Salvar pingente no Firebase</button></div>
+        <div id="ownerCharmsList" style="margin-top:18px;"></div>
+      </div>
+
+      <div id="owner-settings" class="hidden">
+        <div class="row">
+          <div class="col"><label>URL da Logo</label><input id="cfgLogo" /></div>
+          <div class="col"><label>WhatsApp (DDI+DDD+Número)</label><input id="cfgWhatsapp" placeholder="5571999999999" /></div>
+          <div class="col"><label>Frete fixo (R$)</label><input id="cfgShipping" type="number" step="0.01" /></div>
+        </div>
+        <div class="row" style="margin-top:10px;">
+          <div class="col"><label>Chave Pix</label><input id="cfgPixKey" /></div>
+          <div class="col"><label>Nome do recebedor Pix</label><input id="cfgPixName" value="JOCA 3D" /></div>
+          <div class="col"><label>Máx. caracteres no nome do chaveiro</label><input id="cfgMaxChars" type="number" value="12" /></div>
+        </div>
+        <div style="margin-top:10px;">
+          <label>Prefixos de CEP permitidos (separados por vírgula; Salvador começa com 40, 41, 42)</label>
+          <input id="cfgCepPrefixes" value="40, 41, 42" />
+        </div>
+        <div style="margin-top:14px;"><button class="btn-primary" onclick="saveSettings()">Salvar configurações no Firebase</button></div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
+    import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
+    import { getDatabase, ref, onValue, push, set, update, remove } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-database.js";
+
+    const OWNER_EMAIL = "joca3d2026@gmail.com";
+    const MAX_RECEIPT_BYTES = 700 * 1024; // ~700 KB de margem segura para o Realtime Database
+
+    const firebaseConfig = {
+      apiKey: "COLE_SUA_API_KEY_AQUI",
+      authDomain: "joca-3d-6c0ea.firebaseapp.com",
+      databaseURL: "https://joca-3d-6c0ea-default-rtdb.firebaseio.com/",
+      projectId: "joca-3d-6c0ea",
+      storageBucket: "joca-3d-6c0ea.firebasestorage.app",
+      appId: "COLE_SEU_APP_ID_AQUI"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getDatabase(app);
+
+    let state = {
+      user: null,
+      products: {},
+      charms: {},
+      orders: {},
+      settings: {
+        logo: "",
+        whatsapp: "",
+        shipping: 10,
+        pixKey: "",
+        pixName: "JOCA 3D",
+        maxChars: 12,
+        cepPrefixes: ["40", "41", "42"]
+      },
+      cart: [],
+      draft: null,
+      prodColors: [],
+      charmColors: [],
+      receiptDataUrl: "",
+      receiptName: "",
+      cepValid: false
+    };
+
+    window.loginGoogle = () => signInWithPopup(auth, new GoogleAuthProvider()).catch(e => alert(e.message));
+    window.logoutGoogle = () => signOut(auth);
+
+    onAuthStateChanged(auth, (user) => {
+      state.user = user;
+      const isOwner = Boolean(user && user.email?.toLowerCase() === OWNER_EMAIL);
+      document.getElementById("btnLogin").classList.toggle("hidden", Boolean(user));
+      document.getElementById("btnLogout").classList.toggle("hidden", !user);
+      document.getElementById("btnOwner").classList.toggle("hidden", !isOwner);
+      if (!isOwner && !document.getElementById("sec-owner").classList.contains("hidden")) {
+        showSection("catalog");
+      }
+      if (isOwner) renderOwnerOrders();
+    });
+
+    onValue(ref(db, "settings"), (snap) => {
+      if (snap.exists()) state.settings = { ...state.settings, ...snap.val() };
+      applySettingsUI();
+      updateCheckoutTotals();
+    });
+    onValue(ref(db, "products"), (snap) => {
+      state.products = snap.val() || {};
+      renderCatalog();
+      renderOwnerProducts();
+    });
+    onValue(ref(db, "charms"), (snap) => {
+      state.charms = snap.val() || {};
+      renderOwnerCharms();
+    });
+    onValue(ref(db, "orders"), (snap) => {
+      state.orders = snap.val() || {};
+      renderOwnerOrders();
+    });
+
+    function applySettingsUI() {
+      const logo = document.getElementById("logoImg");
+      if (state.settings.logo) {
+        logo.src = state.settings.logo;
+        logo.style.display = "block";
+      } else {
+        logo.style.display = "none";
+      }
+      document.getElementById("maxCharsLabel").textContent = state.settings.maxChars || 12;
+      document.getElementById("custName").maxLength = Number(state.settings.maxChars || 12);
+      document.getElementById("cfgLogo").value = state.settings.logo || "";
+      document.getElementById("cfgWhatsapp").value = state.settings.whatsapp || "";
+      document.getElementById("cfgShipping").value = state.settings.shipping ?? 10;
+      document.getElementById("cfgPixKey").value = state.settings.pixKey || "";
+      document.getElementById("cfgPixName").value = state.settings.pixName || "JOCA 3D";
+      document.getElementById("cfgMaxChars").value = state.settings.maxChars || 12;
+      document.getElementById("cfgCepPrefixes").value = (state.settings.cepPrefixes || ["40", "41", "42"]).join(", ");
+    }
+
+    window.showSection = (name) => {
+      ["catalog", "customize", "cart", "owner"].forEach(s => {
+        document.getElementById("sec-" + s).classList.toggle("hidden", s !== name);
+      });
+      if (name === "cart") { renderCart(); updateCheckoutTotals(); }
+    };
+
+    function fmtBRL(v) {
+      return Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    }
+
+    function renderCatalog() {
+      const grid = document.getElementById("catalogGrid");
+      const entries = Object.entries(state.products);
+      grid.innerHTML = entries.length ? "" : '<p class="muted">Nenhum produto cadastrado ainda.</p>';
+      entries.forEach(([id, p]) => {
+        const paused = Boolean(p.paused);
+        const colors = Object.values(p.colors || {});
+        const card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML = `
+          <img src="${p.photo || ""}" alt="${p.name}" />
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <strong>${p.name}</strong>
+            ${paused ? '<span class="badge-paused">Esgotado</span>' : ""}
+          </div>
+          ${p.description ? `<div class="muted">${p.description}</div>` : ""}
+          <div class="price">${fmtBRL(p.price)}</div>
+          <div class="colors">
+            ${colors.map(c => `<span class="color-dot ${c.soldOut ? "soldout" : ""}" title="${c.name}" style="background:${c.hex}"></span>`).join("")}
+          </div>
+          <button class="btn-primary" ${paused ? "disabled" : ""} onclick="startCustomize('${id}')">Personalizar</button>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    window.startCustomize = (productId) => {
+      const p = state.products[productId];
+      if (!p || p.paused) return;
+      state.draft = { productId, engravedName: "", productColor: null, charmId: null, charmColor: null };
+      document.getElementById("custTitle").textContent = "Personalizar — " + p.name;
+      document.getElementById("custName").value = "";
+      document.getElementById("custQty").value = 1;
+      goStep(1);
+      showSection("customize");
+    };
+
+    window.goStep = (step) => {
+      [1, 2, 3, 4].forEach(n => document.getElementById("step" + n).classList.toggle("hidden", n !== step));
+      if (step === 2) renderCustomizeProductColors();
+      if (step === 3) renderCustomizeCharms();
+      if (step === 4) renderCustomizeCharmColors();
+    };
+
+    function renderCustomizeProductColors() {
+      const p = state.products[state.draft.productId];
+      const box = document.getElementById("custProductColors");
+      const colors = Object.entries(p.colors || {});
+      box.innerHTML = "";
+      colors.forEach(([key, c]) => {
+        const dot = document.createElement("button");
+        dot.type = "button";
+        dot.className = "color-dot " + (c.soldOut ? "soldout " : "") + (state.draft.productColor?.key === key ? "selected" : "");
+        dot.style.background = c.hex;
+        dot.title = c.name + (c.soldOut ? " (Esgotada)" : "");
+        dot.disabled = Boolean(c.soldOut);
+        dot.onclick = () => { state.draft.productColor = { key, ...c }; renderCustomizeProductColors(); };
+        box.appendChild(dot);
+      });
+    }
+
+    function renderCustomizeCharms() {
+      const grid = document.getElementById("custCharmsGrid");
+      grid.innerHTML = "";
+      Object.entries(state.charms).forEach(([id, ch]) => {
+        const paused = Boolean(ch.paused);
+        const selected = state.draft.charmId === id;
+        const card = document.createElement("div");
+        card.className = "card";
+        card.style.borderColor = selected ? "var(--green)" : "var(--border)";
+        card.innerHTML = `
+          <img src="${ch.photo || ""}" alt="${ch.name}" style="height:120px;" />
+          <strong>${ch.name}</strong>
+          ${ch.description ? `<div class="muted">${ch.description}</div>` : ""}
+          <div class="price">${fmtBRL(ch.price)}</div>
+          ${paused ? '<span class="badge-paused">Esgotado</span>' : `<button onclick="selectCharm('${id}')">${selected ? "Selecionado" : "Escolher"}</button>`}
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    window.selectCharm = (charmId) => {
+      state.draft.charmId = charmId;
+      state.draft.charmColor = null;
+      renderCustomizeCharms();
+    };
+
+    function renderCustomizeCharmColors() {
+      const box = document.getElementById("custCharmColors");
+      box.innerHTML = "";
+      const ch = state.charms[state.draft.charmId];
+      if (!ch) { box.innerHTML = '<span class="muted">Nenhum pingente selecionado.</span>'; return; }
+      Object.entries(ch.colors || {}).forEach(([key, c]) => {
+        const dot = document.createElement("button");
+        dot.type = "button";
+        dot.className = "color-dot " + (c.soldOut ? "soldout " : "") + (state.draft.charmColor?.key === key ? "selected" : "");
+        dot.style.background = c.hex;
+        dot.title = c.name + (c.soldOut ? " (Esgotada)" : "");
+        dot.disabled = Boolean(c.soldOut);
+        dot.onclick = () => { state.draft.charmColor = { key, ...c }; renderCustomizeCharmColors(); };
+        box.appendChild(dot);
+      });
+    }
+
+    window.addCustomizedToCart = (goCheckout) => {
+      const p = state.products[state.draft.productId];
+      const ch = state.draft.charmId ? state.charms[state.draft.charmId] : null;
+      const qty = Math.max(1, Number(document.getElementById("custQty").value || 1));
+      const engraved = document.getElementById("custName").value.trim();
+      const unitPrice = Number(p.price || 0) + Number(ch?.price || 0);
+      state.cart.push({
+        productName: p.name,
+        engravedName: engraved,
+        productColor: state.draft.productColor?.name || "Padrão",
+        charmName: ch?.name || "Sem pingente",
+        charmColor: state.draft.charmColor?.name || "-",
+        qty,
+        unitPrice
+      });
+      document.getElementById("cartCount").textContent = state.cart.reduce((a, i) => a + i.qty, 0);
+      showSection(goCheckout ? "cart" : "catalog");
+    };
+
+    function renderCart() {
+      const box = document.getElementById("cartItems");
+      if (!state.cart.length) { box.innerHTML = '<p class="muted">Seu carrinho está vazio.</p>'; return; }
+      box.innerHTML = state.cart.map((item, idx) => `
+        <div class="order-item" style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+          <div>
+            <strong>${item.productName}</strong> (${item.qty}x) — Nome: <em>${item.engravedName || "-"}</em><br/>
+            <span class="muted">Cor: ${item.productColor} | Pingente: ${item.charmName} (${item.charmColor})</span>
+          </div>
+          <div style="text-align:right;">
+            <div><strong>${fmtBRL(item.unitPrice * item.qty)}</strong></div>
+            <button class="btn-danger" onclick="removeCartItem(${idx})">Remover</button>
+          </div>
+        </div>
+      `).join("");
+    }
+    window.removeCartItem = (idx) => {
+      state.cart.splice(idx, 1);
+      document.getElementById("cartCount").textContent = state.cart.reduce((a, i) => a + i.qty, 0);
+      renderCart();
+      updateCheckoutTotals();
+    };
+
+    window.validateCheckout = () => {
+      const digits = document.getElementById("buyerCep").value.replace(/\D/g, "");
+      const prefixes = (state.settings.cepPrefixes || ["40", "41", "42"]).map(s => String(s).trim());
+      state.cepValid = digits.length === 8 && prefixes.some(pref => digits.startsWith(pref));
+      const fb = document.getElementById("cepFeedback");
+      if (digits.length < 8) {
+        fb.textContent = "Informe um CEP de Salvador - BA.";
+        fb.style.color = "var(--muted)";
+      } else if (!state.cepValid) {
+        fb.textContent = "Não entregamos encomenda aqui. Entregas apenas em Salvador, BA.";
+        fb.style.color = "var(--danger)";
+      } else {
+        fb.textContent = "CEP válido para entrega em Salvador, BA.";
+        fb.style.color = "var(--green)";
+      }
+      updateSubmitState();
+    };
+
+    function updateCheckoutTotals() {
+      const itemsSum = state.cart.reduce((a, i) => a + i.unitPrice * i.qty, 0);
+      const shipping = state.cart.length ? Number(state.settings.shipping || 0) : 0;
+      const total = itemsSum + shipping;
+      document.getElementById("sumItems").textContent = fmtBRL(itemsSum);
+      document.getElementById("sumShipping").textContent = fmtBRL(shipping);
+      document.getElementById("sumTotal").textContent = fmtBRL(total);
+
+      const pixPayload = buildPixPayload(state.settings.pixKey || "", state.settings.pixName || "JOCA 3D", total);
+      document.getElementById("pixCopyPaste").value = pixPayload;
+      const canvas = document.getElementById("pixCanvas");
+      if (state.settings.pixKey && total > 0 && window.QRCode) {
+        QRCode.toCanvas(canvas, pixPayload, { width: 148 });
+      }
+    }
+
+    function tlv(id, val) {
+      const len = String(val.length).padStart(2, "0");
+      return id + len + val;
+    }
+    function crc16(str) {
+      let crc = 0xFFFF;
+      for (let i = 0; i < str.length; i++) {
+        crc ^= str.charCodeAt(i) << 8;
+        for (let j = 0; j < 8; j++) crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) : (crc << 1);
+      }
+      return (crc & 0xFFFF).toString(16).toUpperCase().padStart(4, "0");
+    }
+    function buildPixPayload(key, name, amount) {
+      if (!key) return "";
+      const gui = tlv("00", "br.gov.bcb.pix") + tlv("01", key.trim());
+      const merchant = tlv("26", gui) + tlv("52", "0000") + tlv("53", "986") +
+        (amount > 0 ? tlv("54", amount.toFixed(2)) : "") +
+        tlv("58", "BR") + tlv("59", (name || "JOCA 3D").slice(0, 25)) + tlv("60", "SALVADOR") + tlv("62", tlv("05", "***"));
+      const partial = tlv("00", "01") + merchant + "6304";
+      return partial + crc16(partial);
+    }
+
+    function estimateBase64Bytes(dataUrl) {
+      const base64 = dataUrl.split(",")[1] || "";
+      return Math.floor((base64.length * 3) / 4);
+    }
+
+    async function compressImageFile(file) {
+      const img = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const el = new Image();
+          el.onload = () => resolve(el);
+          el.onerror = reject;
+          el.src = reader.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+
+      const maxDim = 1280;
+      let { width, height } = img;
+      if (width > maxDim || height > maxDim) {
+        const ratio = Math.min(maxDim / width, maxDim / height);
+        width = Math.round(width * ratio);
+        height = Math.round(height * ratio);
+      }
+
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0, width, height);
+
+      let quality = 0.78;
+      let dataUrl = canvas.toDataURL("image/jpeg", quality);
+      while (estimateBase64Bytes(dataUrl) > MAX_RECEIPT_BYTES && quality > 0.35) {
+        quality -= 0.1;
+        dataUrl = canvas.toDataURL("image/jpeg", quality);
+      }
+
+      let scale = 0.8;
+      while (estimateBase64Bytes(dataUrl) > MAX_RECEIPT_BYTES && scale > 0.4) {
+        canvas.width = Math.round(width * scale);
+        canvas.height = Math.round(height * scale);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        dataUrl = canvas.toDataURL("image/jpeg", 0.6);
+        scale -= 0.15;
+      }
+      return dataUrl;
+    }
+
+    window.handleReceipt = async (ev) => {
+      const statusEl = document.getElementById("receiptStatus");
+      const file = ev.target.files?.[0];
+      state.receiptDataUrl = "";
+      state.receiptName = "";
+      updateSubmitState();
+      if (!file) { statusEl.textContent = ""; return; }
+
+      statusEl.textContent = "Comprimindo comprovante...";
+      statusEl.style.color = "var(--muted)";
+
+      try {
+        if (file.type.startsWith("image/")) {
+          const compressed = await compressImageFile(file);
+          const bytes = estimateBase64Bytes(compressed);
+          if (bytes > MAX_RECEIPT_BYTES) {
+            statusEl.textContent = "Imagem muito grande mesmo após compressão. Envie uma foto menor.";
+            statusEl.style.color = "var(--danger)";
+            return;
+          }
+          state.receiptDataUrl = compressed;
+          state.receiptName = file.name.replace(/\.[^.]+$/, "") + ".jpg";
+          statusEl.textContent = `Comprovante comprimido: ${(bytes / 1024).toFixed(0)} KB`;
+          statusEl.style.color = "var(--green)";
+        } else if (file.type === "application/pdf") {
+          if (file.size > MAX_RECEIPT_BYTES) {
+            statusEl.textContent = "PDF acima do limite para envio direto. Envie um print/imagem do comprovante.";
+            statusEl.style.color = "var(--danger)";
+            return;
+          }
+          const pdfUrl = await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = reject;
+            reader.readAsDataURL(file);
+          });
+          state.receiptDataUrl = pdfUrl;
+          state.receiptName = file.name;
+          statusEl.textContent = `PDF anexado: ${(file.size / 1024).toFixed(0)} KB`;
+          statusEl.style.color = "var(--green)";
+        } else {
+          statusEl.textContent = "Formato não suportado. Use imagem (JPG/PNG/WEBP) ou PDF.";
+          statusEl.style.color = "var(--danger)";
+        }
+      } catch {
+        statusEl.textContent = "Não foi possível processar o comprovante.";
+        statusEl.style.color = "var(--danger)";
+      }
+      updateSubmitState();
+    };
+
+    function updateSubmitState() {
+      const buyerName = document.getElementById("buyerName").value.trim();
+      const addr = document.getElementById("buyerAddress").value.trim();
+      const ok = state.cart.length > 0 && buyerName.length > 0 && addr.length > 0 && state.cepValid && Boolean(state.receiptDataUrl);
+      document.getElementById("btnSubmitOrder").disabled = !ok;
+    }
+    document.getElementById("buyerName").addEventListener("input", updateSubmitState);
+    document.getElementById("buyerAddress").addEventListener("input", updateSubmitState);
+
+    window.submitOrder = async () => {
+      const itemsSum = state.cart.reduce((a, i) => a + i.unitPrice * i.qty, 0);
+      const shipping = Number(state.settings.shipping || 0);
+      const order = {
+        createdAt: Date.now(),
+        status: "Pendente",
+        buyerName: document.getElementById("buyerName").value.trim(),
+        cep: document.getElementById("buyerCep").value.trim(),
+        address: document.getElementById("buyerAddress").value.trim(),
+        items: state.cart,
+        shipping,
+        total: itemsSum + shipping,
+        receiptName: state.receiptName,
+        receiptDataUrl: state.receiptDataUrl
+      };
+      await push(ref(db, "orders"), order);
+      state.cart = [];
+      state.receiptDataUrl = "";
+      document.getElementById("receiptFile").value = "";
+      document.getElementById("receiptStatus").textContent = "";
+      document.getElementById("cartCount").textContent = "0";
+      alert("Pedido enviado com comprovante!");
+      showSection("catalog");
+    };
+
+    function orderSummaryText() {
+      const name = document.getElementById("buyerName").value.trim() || "Cliente";
+      const lines = state.cart.map(i => `- ${i.qty}x ${i.productName} (Nome: ${i.engravedName || "-"}, Cor: ${i.productColor}, Pingente: ${i.charmName}/${i.charmColor})`);
+      return `Olá Joca 3D! Pedido de ${name}:\n${lines.join("\n")}\nTotal: ${document.getElementById("sumTotal").textContent}`;
+    }
+    window.openWhatsAppCheckout = () => {
+      const phone = (state.settings.whatsapp || "").replace(/\D/g, "");
+      window.open(`https://wa.me/${phone}?text=${encodeURIComponent(orderSummaryText())}`, "_blank");
+    };
+    window.openWhatsAppChat = () => {
+      const phone = (state.settings.whatsapp || "").replace(/\D/g, "");
+      window.open(`https://wa.me/${phone}?text=${encodeURIComponent("Olá Joca 3D! Gostaria de tirar uma dúvida.")}`, "_blank");
+    };
+
+    window.switchOwnerTab = (tab, el) => {
+      document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+      el.classList.add("active");
+      ["orders", "products", "charms", "settings"].forEach(k => {
+        document.getElementById("owner-" + k).classList.toggle("hidden", k !== tab);
+      });
+    };
+
+    window.addColorDraft = (kind) => {
+      const nameEl = document.getElementById(kind === "prod" ? "prodColorName" : "charmColorName");
+      const hexEl = document.getElementById(kind === "prod" ? "prodColorHex" : "charmColorHex");
+      if (!nameEl.value.trim()) return;
+      const arr = kind === "prod" ? state.prodColors : state.charmColors;
+      arr.push({ name: nameEl.value.trim(), hex: hexEl.value, soldOut: false });
+      nameEl.value = "";
+      renderColorDrafts(kind);
+    };
+    function renderColorDrafts(kind) {
+      const arr = kind === "prod" ? state.prodColors : state.charmColors;
+      const box = document.getElementById(kind === "prod" ? "prodColorDrafts" : "charmColorDrafts");
+      box.innerHTML = arr.map((c, i) => `<span class="color-dot" title="${c.name}" style="background:${c.hex}" onclick="removeDraftColor('${kind}',${i})"></span>`).join("");
+    }
+    window.removeDraftColor = (kind, i) => {
+      const arr = kind === "prod" ? state.prodColors : state.charmColors;
+      arr.splice(i, 1);
+      renderColorDrafts(kind);
+    };
+
+    window.saveProduct = async () => {
+      const colorsObj = {};
+      state.prodColors.forEach((c, i) => { colorsObj["c" + i] = c; });
+      await push(ref(db, "products"), {
+        name: document.getElementById("prodName").value.trim(),
+        price: Number(document.getElementById("prodPrice").value || 0),
+        photo: document.getElementById("prodPhoto").value.trim(),
+        description: document.getElementById("prodDesc").value.trim(),
+        paused: false,
+        colors: colorsObj
+      });
+      state.prodColors = [];
+      renderColorDrafts("prod");
+      alert("Produto salvo!");
+    };
+
+    window.saveCharm = async () => {
+      const colorsObj = {};
+      state.charmColors.forEach((c, i) => { colorsObj["c" + i] = c; });
+      await push(ref(db, "charms"), {
+        name: document.getElementById("charmName").value.trim(),
+        price: Number(document.getElementById("charmPrice").value || 0),
+        photo: document.getElementById("charmPhoto").value.trim(),
+        description: document.getElementById("charmDesc").value.trim(),
+        paused: false,
+        colors: colorsObj
+      });
+      state.charmColors = [];
+      renderColorDrafts("charm");
+      alert("Pingente salvo!");
+    };
+
+    function renderOwnerProducts() {
+      const box = document.getElementById("ownerProductsList");
+      box.innerHTML = Object.entries(state.products).map(([id, p]) => {
+        const colorsHtml = Object.entries(p.colors || {}).map(([ck, c]) => `
+          <button style="font-size:0.78rem; padding:4px 8px;" onclick="toggleColorSoldOut('products','${id}','${ck}',${!c.soldOut})">
+            ${c.name}: ${c.soldOut ? "Esgotada" : "Disponível"}
+          </button>
+        `).join("");
+        return `
+          <div class="order-item">
+            <strong>${p.name}</strong> — ${fmtBRL(p.price)}
+            <div style="margin-top:8px; display:flex; flex-wrap:wrap; gap:6px;">
+              <button onclick="toggleItemPaused('products','${id}',${!p.paused})">${p.paused ? "Reativar produto" : "Pausar/Esgotar produto"}</button>
+              ${colorsHtml}
+              <button class="btn-danger" onclick="deleteEntry('products','${id}')">Excluir</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderOwnerCharms() {
+      const box = document.getElementById("ownerCharmsList");
+      box.innerHTML = Object.entries(state.charms).map(([id, ch]) => {
+        const colorsHtml = Object.entries(ch.colors || {}).map(([ck, c]) => `
+          <button style="font-size:0.78rem; padding:4px 8px;" onclick="toggleColorSoldOut('charms','${id}','${ck}',${!c.soldOut})">
+            ${c.name}: ${c.soldOut ? "Esgotada" : "Disponível"}
+          </button>
+        `).join("");
+        return `
+          <div class="order-item">
+            <strong>${ch.name}</strong> — ${fmtBRL(ch.price)}
+            <div style="margin-top:8px; display:flex; flex-wrap:wrap; gap:6px;">
+              <button onclick="toggleItemPaused('charms','${id}',${!ch.paused})">${ch.paused ? "Reativar pingente" : "Pausar/Esgotar pingente"}</button>
+              ${colorsHtml}
+              <button class="btn-danger" onclick="deleteEntry('charms','${id}')">Excluir</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    window.toggleItemPaused = (path, id, paused) => update(ref(db, `${path}/${id}`), { paused });
+    window.toggleColorSoldOut = (path, id, colorKey, soldOut) => update(ref(db, `${path}/${id}/colors/${colorKey}`), { soldOut });
+    window.deleteEntry = (path, id) => remove(ref(db, `${path}/${id}`));
+
+    window.saveSettings = async () => {
+      const prefixes = document.getElementById("cfgCepPrefixes").value.split(",").map(s => s.trim()).filter(Boolean);
+      await set(ref(db, "settings"), {
+        logo: document.getElementById("cfgLogo").value.trim(),
+        whatsapp: document.getElementById("cfgWhatsapp").value.trim(),
+        shipping: Number(document.getElementById("cfgShipping").value || 0),
+        pixKey: document.getElementById("cfgPixKey").value.trim(),
+        pixName: document.getElementById("cfgPixName").value.trim() || "JOCA 3D",
+        maxChars: Number(document.getElementById("cfgMaxChars").value || 12),
+        cepPrefixes: prefixes
+      });
+      alert("Configurações salvas no Firebase!");
+    };
+
+    function renderOwnerOrders() {
+      const box = document.getElementById("owner-orders");
+      const entries = Object.entries(state.orders).reverse();
+      if (!entries.length) { box.innerHTML = '<p class="muted">Nenhum pedido recebido ainda.</p>'; return; }
+      box.innerHTML = entries.map(([id, o]) => `
+        <div class="order-item">
+          <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+            <strong>${o.buyerName}</strong> — <strong style="color:var(--green);">${fmtBRL(o.total)}</strong>
+            <select onchange="updateOrderStatus('${id}', this.value)" style="max-width:170px;">
+              ${["Pendente", "Pago", "Imprimindo", "Entregue"].map(st => `<option ${o.status === st ? "selected" : ""}>${st}</option>`).join("")}
+            </select>
+          </div>
+          <div class="muted">CEP: ${o.cep} | Endereço: ${o.address}</div>
+          <ul style="margin:8px 0;">
+            ${(o.items || []).map(i => `<li>${i.qty}x ${i.productName} (Nome: ${i.engravedName || "-"}, Cor: ${i.productColor}, Pingente: ${i.charmName}/${i.charmColor})</li>`).join("")}
+          </ul>
+          ${o.receiptDataUrl ? `<a href="${o.receiptDataUrl}" download="${o.receiptName || "comprovante"}">Ver/Baixar comprovante (${o.receiptName || "arquivo"})</a>` : ""}
+        </div>
+      `).join("");
+    }
+    window.updateOrderStatus = (id, status) => update(ref(db, `orders/${id}`), { status });
+  </script>
+</body>
+</html>
